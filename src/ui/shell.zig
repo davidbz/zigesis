@@ -10,7 +10,7 @@ const std = @import("std");
 const config = @import("config");
 const input = @import("input");
 
-const rl = @cImport(@cInclude("raylib.h"));
+const rl = @import("rl");
 
 const Config = config.Config;
 const Action = input.Action;
@@ -199,7 +199,7 @@ pub const Ui = struct {
     /// failure reaches the user, since there is nowhere else for it to go.
     pub fn status(ui: *Ui, comptime fmt: []const u8, args: anytype) void {
         ui.status_text = @splat(0);
-        _ = std.fmt.bufPrintZ(&ui.status_text, fmt, args) catch {};
+        _ = bufPrintZ(&ui.status_text, fmt, args) catch {};
         ui.status_until = rl.GetTime() + status_seconds;
         std.debug.print("{s}\n", .{std.mem.sliceTo(&ui.status_text, 0)});
     }
@@ -377,7 +377,7 @@ fn adjust(ui: *Ui, cfg: *Config, act: Act, delta: i32, has_rom: bool) Request {
         .pad => |n| cfg.pads[n] = if (cfg.pads[n] == .six) .three else .six,
         .volume => cfg.volume = step(cfg.volume, delta * volume_step, 0, 100),
         .region => {
-            const n: i32 = @typeInfo(config.Region).@"enum".fields.len;
+            const n: i32 = std.enums.EnumSet(config.Region).len;
             const i: i32 = @intFromEnum(cfg.region);
             cfg.region = @enumFromInt(@mod(i + delta, n));
             ui.dirty = true;
@@ -746,7 +746,7 @@ fn drawRow(y: c_int, selected: bool) void {
 
 fn valueText(act: Act, cfg: *const Config, ui: *const Ui, buf: []u8) ?[:0]const u8 {
     return switch (act) {
-        .scale => std.fmt.bufPrintZ(buf, "{d}x", .{cfg.scale}) catch null,
+        .scale => bufPrintZ(buf, "{d}x", .{cfg.scale}) catch null,
         .fullscreen => if (cfg.fullscreen) "on" else "off",
         .scanlines => if (cfg.scanlines) "on" else "off",
         .region => switch (cfg.region) {
@@ -756,15 +756,22 @@ fn valueText(act: Act, cfg: *const Config, ui: *const Ui, buf: []u8) ?[:0]const 
         },
         .audio_on => if (cfg.audio) "on" else "off",
         .pad => |n| if (cfg.pads[n] == .six) "6-button" else "3-button",
-        .volume => std.fmt.bufPrintZ(buf, "{d}%", .{cfg.volume}) catch null,
+        .volume => bufPrintZ(buf, "{d}%", .{cfg.volume}) catch null,
         .bind => |action| blk: {
             if (ui.rebind == action) break :blk "press a key...";
             var name: [input.max_key_name]u8 = undefined;
-            break :blk std.fmt.bufPrintZ(buf, "{s}", .{input.keyName(cfg.keys[@intFromEnum(action)], &name)}) catch null;
+            break :blk bufPrintZ(buf, "{s}", .{input.keyName(cfg.keys[@intFromEnum(action)], &name)}) catch null;
         },
         .slot => |n| stampText(ui.stamps[n], ui.now, buf),
         else => null,
     };
+}
+
+fn bufPrintZ(buf: []u8, comptime fmt: []const u8, args: anytype) std.fmt.BufPrintError![:0]u8 {
+    if (buf.len == 0) return error.NoSpaceLeft;
+    const s = try std.fmt.bufPrint(buf[0 .. buf.len - 1], fmt, args);
+    buf[s.len] = 0;
+    return buf[0..s.len :0];
 }
 
 /// What a slot's row says on the right: whether there is anything in it, and
@@ -774,9 +781,9 @@ pub fn stampText(stamp: i64, now: i64, buf: []u8) ?[:0]const u8 {
     if (stamp == 0) return "empty";
     const secs = @max(now - stamp, 0);
     if (secs < 60) return "just now";
-    if (secs < 60 * 60) return std.fmt.bufPrintZ(buf, "{d}m ago", .{@divTrunc(secs, 60)}) catch null;
-    if (secs < 24 * 60 * 60) return std.fmt.bufPrintZ(buf, "{d}h ago", .{@divTrunc(secs, 60 * 60)}) catch null;
-    return std.fmt.bufPrintZ(buf, "{d}d ago", .{@divTrunc(secs, 24 * 60 * 60)}) catch null;
+    if (secs < 60 * 60) return bufPrintZ(buf, "{d}m ago", .{@divTrunc(secs, 60)}) catch null;
+    if (secs < 24 * 60 * 60) return bufPrintZ(buf, "{d}h ago", .{@divTrunc(secs, 60 * 60)}) catch null;
+    return bufPrintZ(buf, "{d}d ago", .{@divTrunc(secs, 24 * 60 * 60)}) catch null;
 }
 
 /// Enough for the longest name below, which is "quicksave".
@@ -864,7 +871,7 @@ const name_floor_chars = 4;
 fn quickHint(cfg: *const Config, buf: *[quick_hint_buf]u8) [:0]const u8 {
     var save: [input.max_key_name]u8 = undefined;
     var load: [input.max_key_name]u8 = undefined;
-    return std.fmt.bufPrintZ(buf, "{s}/{s}", .{
+    return bufPrintZ(buf, "{s}/{s}", .{
         input.keyName(cfg.keys[@intFromEnum(Action.quick_save)], &save),
         input.keyName(cfg.keys[@intFromEnum(Action.quick_load)], &load),
     }) catch "?";
@@ -876,7 +883,7 @@ const key_hint_buf = input.max_key_name + 1;
 
 fn keyHint(cfg: *const Config, action: Action, buf: *[key_hint_buf]u8) [:0]const u8 {
     var name: [input.max_key_name]u8 = undefined;
-    return std.fmt.bufPrintZ(buf, "{s}", .{
+    return bufPrintZ(buf, "{s}", .{
         input.keyName(cfg.keys[@intFromEnum(action)], &name),
     }) catch "?";
 }
@@ -908,7 +915,7 @@ fn drawBar(ui: *const Ui, cfg: *const Config) void {
     var right = w - gap;
     if (ui.paused) {
         right = barIcon(right, ty, fs, .pause, hilite);
-    } else if (std.fmt.bufPrintZ(&buf, "{d} FPS", .{rl.GetFPS()})) |fps| {
+    } else if (bufPrintZ(&buf, "{d} FPS", .{rl.GetFPS()})) |fps| {
         right = barField(right, ty, fs, fps, fps_field, dim);
     } else |_| {}
     if (!cfg.audio or cfg.volume == 0) right = barIcon(right, ty, fs, .mute, bad);
@@ -1374,7 +1381,7 @@ test "the cartridge card holds what fits and cuts the rest" {
     try std.testing.expectEqualStrings("GM 00001009-00", std.mem.sliceTo(&ui.card[0].value, 0));
 
     // A value too long for the row is cut, not dropped.
-    cardRow(&ui, "FILE", .bad, "{s}", .{"a" ** 80});
+    cardRow(&ui, "FILE", .bad, "{s}", .{@as([80]u8, @splat('a'))});
     try std.testing.expectEqual(ui.card[1].value.len, std.mem.sliceTo(&ui.card[1].value, 0).len);
     try std.testing.expectEqual(Tone.bad, ui.card[1].tone);
 
@@ -1442,8 +1449,8 @@ test "every action has a row on the keys page" {
     for (std.enums.values(input.Action), 0..) |action, i| {
         try std.testing.expectEqual(action, ui.items()[i].act.bind);
     }
-    inline for (@typeInfo(Page).@"enum".fields) |field| {
-        ui.page = @enumFromInt(field.value);
+    inline for (std.enums.values(Page)) |page| {
+        ui.page = page;
         try std.testing.expect(ui.items().len > 0 or ui.page == .load);
     }
 }

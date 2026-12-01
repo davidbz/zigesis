@@ -37,7 +37,7 @@ const snow = @import("snow");
 const state = @import("state");
 const shell = @import("ui/shell.zig");
 
-const rl = @cImport(@cInclude("raylib.h"));
+const rl = @import("rl");
 
 const Genesis = genesis.Genesis;
 const Cpu = genesis.Cpu;
@@ -126,6 +126,13 @@ const Hasher = struct {
         });
     }
 };
+
+fn bufPrintZ(buf: []u8, comptime fmt: []const u8, args: anytype) std.fmt.BufPrintError![:0]u8 {
+    if (buf.len == 0) return error.NoSpaceLeft;
+    const s = try std.fmt.bufPrint(buf[0 .. buf.len - 1], fmt, args);
+    buf[s.len] = 0;
+    return buf[0..s.len :0];
+}
 
 /// Minimal 44-byte canonical WAV header for 16-bit stereo PCM.
 fn writeWav(io: std.Io, path: []const u8, pcm: []const audio.Frame) !void {
@@ -689,7 +696,7 @@ fn windowed(
             // they sort in.
             .screenshot => if (path) |p| {
                 var buf: [shell.max_path]u8 = undefined;
-                const shot_path = std.fmt.bufPrintZ(&buf, "{s}.{d}.png", .{ p, frames }) catch continue;
+                const shot_path = bufPrintZ(&buf, "{s}.{d}.png", .{ p, frames }) catch continue;
                 const shot = shotImage(g);
                 defer rl.UnloadImage(shot);
                 if (rl.ExportImage(shot, shot_path.ptr)) {

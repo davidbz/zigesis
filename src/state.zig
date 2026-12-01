@@ -61,8 +61,15 @@ const layout: u64 = blk: {
     var sig: []const u8 = "";
     for (.{ Genesis, Cpu }) |T| {
         sig = sig ++ @typeName(T);
-        for (std.meta.fields(T)) |f| {
-            sig = sig ++ std.fmt.comptimePrint("{s}:{s}@{d};", .{ f.name, @typeName(f.type), @offsetOf(T, f.name) });
+        const info = @typeInfo(T).@"struct";
+        if (@hasField(std.builtin.Type.Struct, "field_names")) {
+            for (info.field_names, info.field_types) |fname, ftype| {
+                sig = sig ++ std.fmt.comptimePrint("{s}:{s}@{d};", .{ fname, @typeName(ftype), @offsetOf(T, fname) });
+            }
+        } else {
+            for (info.fields) |f| {
+                sig = sig ++ std.fmt.comptimePrint("{s}:{s}@{d};", .{ f.name, @typeName(f.type), @offsetOf(T, f.name) });
+            }
         }
     }
     break :blk std.hash.Fnv1a_64.hash(sig);
@@ -77,7 +84,7 @@ const testing = std.testing;
 
 test "a state round-trips a machine's bytes and leaves its wiring alone" {
     var c = Cpu{};
-    const rom = [_]u8{0xAB} ** 4;
+    const rom: [4]u8 = @splat(0xAB);
     const g = try testing.allocator.create(Genesis);
     defer testing.allocator.destroy(g);
     g.* = .init(&rom, &c);
