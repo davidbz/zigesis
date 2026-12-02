@@ -62,7 +62,7 @@ const layout: u64 = blk: {
     for (.{ Genesis, Cpu }) |T| {
         sig = sig ++ @typeName(T);
         const info = @typeInfo(T).@"struct";
-        if (@hasField(std.builtin.Type.Struct, "field_names")) {
+        if (@hasField(@TypeOf(info), "field_names")) {
             for (info.field_names, info.field_types) |fname, ftype| {
                 sig = sig ++ std.fmt.comptimePrint("{s}:{s}@{d};", .{ fname, @typeName(ftype), @offsetOf(T, fname) });
             }
