@@ -377,7 +377,7 @@ fn adjust(ui: *Ui, cfg: *Config, act: Act, delta: i32, has_rom: bool) Request {
         .pad => |n| cfg.pads[n] = if (cfg.pads[n] == .six) .three else .six,
         .volume => cfg.volume = step(cfg.volume, delta * volume_step, 0, 100),
         .region => {
-            const n: i32 = std.enums.EnumSet(config.Region).len;
+            const n: i32 = std.enums.values(config.Region).len;
             const i: i32 = @intFromEnum(cfg.region);
             cfg.region = @enumFromInt(@mod(i + delta, n));
             ui.dirty = true;

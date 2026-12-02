@@ -53,7 +53,7 @@ pub const Action = enum {
     screenshot,
     scanlines,
 
-    pub const count = std.enums.EnumSet(Action).len;
+    pub const count = std.enums.values(Action).len;
     /// Buttons on one pad; actions past `pads * pad_count` are hotkeys.
     pub const pad_count = @intFromEnum(Action.p1_mode) + 1;
     pub const pads = 2;
