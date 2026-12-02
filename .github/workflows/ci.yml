@@ -14,15 +14,23 @@ permissions:
 
 jobs:
   fmt:
-    name: Format
+    name: Format / Zig ${{ matrix.zig }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        zig: ["0.16.0", "0.17.1"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2
         with:
-          version: "0.16.0"
+          version: ${{ matrix.zig }}
+      # 0.17 zig fmt rewrites @intFromEnum and @enumFromInt to @backingInt and
+      # @fromBackingInt. Those builtins are absent in 0.16, so one tree cannot
+      # pass both formatters. audio.zig and config.zig already fail this on main.
       - name: Check formatting
+        continue-on-error: ${{ matrix.zig == '0.17.1' }}
         run: zig fmt --check src/ test/ build.zig
 
   lint-actions:
@@ -41,7 +49,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        zig: ["0.16.0"]
+        zig: ["0.16.0", "0.17.1"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2
@@ -77,32 +85,42 @@ jobs:
       - name: Fetch YM2612 reference
         shell: bash
         run: tools/fetch_ym_reference.sh
+      # z68k v0.0.1 and z80 v0.0.1 do not compile on 0.17.1. The 0.17 raylib
+      # revision requires Zig >= 0.17.0, so it cannot replace the 0.16 pin.
       - name: Compile check
+        continue-on-error: ${{ matrix.zig == '0.17.1' }}
         run: zig build check
       - name: Run tests
+        continue-on-error: ${{ matrix.zig == '0.17.1' }}
         run: zig build test
 
   vdpfifo:
-    name: VDP conformance
+    name: VDP conformance / Zig ${{ matrix.zig }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        zig: ["0.16.0", "0.17.1"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2
         with:
-          version: "0.16.0"
+          version: ${{ matrix.zig }}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             .zig-cache
             ~/.cache/zig
-          key: zig-vdpfifo-${{ runner.os }}-${{ hashFiles('build.zig.zon') }}
+          key: zig-vdpfifo-${{ runner.os }}-${{ matrix.zig }}-${{ hashFiles('build.zig.zon') }}
           restore-keys: |
-            zig-vdpfifo-${{ runner.os }}-
+            zig-vdpfifo-${{ runner.os }}-${{ matrix.zig }}-
       - name: Fetch test ROM
         shell: bash
         run: tools/fetch_test_roms.sh
       # Walks all 22 pages and fails when a page's score moves off the pin in
       # test/vdpfifo.zig. ReleaseFast turns a few minutes into a few seconds.
+      # 0.17.1 stops in z68k and z80, same as the test job.
       - name: Run VDPFIFOTesting
+        continue-on-error: ${{ matrix.zig == '0.17.1' }}
         run: zig build vdpfifo -Doptimize=ReleaseFast
