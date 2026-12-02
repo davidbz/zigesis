@@ -25,7 +25,7 @@ cartridge chips (like SSF2's mapper or EEPROM saves).
 
 ## Getting started
 
-You'll need [Zig](https://ziglang.org/) 0.16.0.
+You'll need [Zig](https://ziglang.org/) 0.17.1.
 
 On Linux you'll also need a few system libraries so [raylib](https://www.raylib.com/)
 can open a window:

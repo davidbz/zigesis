@@ -26,9 +26,7 @@
 const std = @import("std");
 const ym2612 = @import("ym2612");
 
-const c = @cImport({
-    @cInclude("ym3438.h");
-});
+const c = @import("c");
 
 const Ym2612 = ym2612.Ym2612;
 const testing = std.testing;

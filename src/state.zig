@@ -62,14 +62,8 @@ const layout: u64 = blk: {
     for (.{ Genesis, Cpu }) |T| {
         sig = sig ++ @typeName(T);
         const info = @typeInfo(T).@"struct";
-        if (@hasField(std.builtin.Type.Struct, "field_names")) {
-            for (info.field_names, info.field_types) |fname, ftype| {
-                sig = sig ++ std.fmt.comptimePrint("{s}:{s}@{d};", .{ fname, @typeName(ftype), @offsetOf(T, fname) });
-            }
-        } else {
-            for (info.fields) |f| {
-                sig = sig ++ std.fmt.comptimePrint("{s}:{s}@{d};", .{ f.name, @typeName(f.type), @offsetOf(T, f.name) });
-            }
+        for (info.field_names, info.field_types) |fname, ftype| {
+            sig = sig ++ std.fmt.comptimePrint("{s}:{s}@{d};", .{ fname, @typeName(ftype), @offsetOf(T, fname) });
         }
     }
     break :blk std.hash.Fnv1a_64.hash(sig);

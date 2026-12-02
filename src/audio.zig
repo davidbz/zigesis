@@ -123,7 +123,7 @@ pub const Mixer = struct {
     /// Feeds one native-rate sample in, finishing an output frame whenever
     /// enough of them have accumulated to cover one.
     pub fn pushNative(m: *Mixer, chip: Chip, l: i16, r: i16, comptime rate: Rate) void {
-        const s = &m.sources[@intFromEnum(chip)];
+        const s = &m.sources[@backingInt(chip)];
         s.hist[s.hist_at] = .{ .l = l, .r = r };
         s.hist_at = (s.hist_at + 1) % fir_taps;
 

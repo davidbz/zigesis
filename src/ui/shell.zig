@@ -307,7 +307,7 @@ fn captureKey(ui: *Ui, cfg: *Config, action: Action) Request {
     if (key == 0) return .none;
     ui.rebind = null;
     if (key == rl.KEY_ESCAPE) return .none;
-    cfg.keys[@intFromEnum(action)] = @intCast(key);
+    cfg.keys[@backingInt(action)] = @intCast(key);
     ui.dirty = true;
     return .none;
 }
@@ -377,9 +377,9 @@ fn adjust(ui: *Ui, cfg: *Config, act: Act, delta: i32, has_rom: bool) Request {
         .pad => |n| cfg.pads[n] = if (cfg.pads[n] == .six) .three else .six,
         .volume => cfg.volume = step(cfg.volume, delta * volume_step, 0, 100),
         .region => {
-            const n: i32 = std.enums.EnumSet(config.Region).len;
-            const i: i32 = @intFromEnum(cfg.region);
-            cfg.region = @enumFromInt(@mod(i + delta, n));
+            const n: i32 = std.enums.values(config.Region).len;
+            const i: i32 = @backingInt(cfg.region);
+            cfg.region = @fromBackingInt(@intCast(@mod(i + delta, n)));
             ui.dirty = true;
             // Timing is chosen when the machine starts, so a region change
             // is a reset: running on at the old rate would be a lie.
@@ -398,19 +398,19 @@ fn step(cur: u8, delta: i32, lo: u8, hi: u8) u8 {
 }
 
 fn pressed(cfg: *const Config, action: Action) bool {
-    const key = cfg.keys[@intFromEnum(action)];
+    const key = cfg.keys[@backingInt(action)];
     return key != 0 and rl.IsKeyPressed(@intCast(key));
 }
 
 fn down(cfg: *const Config, action: Action) bool {
-    const key = cfg.keys[@intFromEnum(action)];
+    const key = cfg.keys[@backingInt(action)];
     return key != 0 and rl.IsKeyDown(@intCast(key));
 }
 
 /// Like `pressed`, but a held key keeps firing — for the frame-advance, where
 /// holding the key should walk frames the way it walks a menu.
 fn stepped(cfg: *const Config, action: Action) bool {
-    const key = cfg.keys[@intFromEnum(action)];
+    const key = cfg.keys[@backingInt(action)];
     return key != 0 and repeat(@intCast(key));
 }
 
@@ -760,14 +760,14 @@ fn valueText(act: Act, cfg: *const Config, ui: *const Ui, buf: []u8) ?[:0]const 
         .bind => |action| blk: {
             if (ui.rebind == action) break :blk "press a key...";
             var name: [input.max_key_name]u8 = undefined;
-            break :blk bufPrintZ(buf, "{s}", .{input.keyName(cfg.keys[@intFromEnum(action)], &name)}) catch null;
+            break :blk bufPrintZ(buf, "{s}", .{input.keyName(cfg.keys[@backingInt(action)], &name)}) catch null;
         },
         .slot => |n| stampText(ui.stamps[n], ui.now, buf),
         else => null,
     };
 }
 
-fn bufPrintZ(buf: []u8, comptime fmt: []const u8, args: anytype) std.fmt.BufPrintError![:0]u8 {
+pub fn bufPrintZ(buf: []u8, comptime fmt: []const u8, args: anytype) std.fmt.BufPrintError![:0]u8 {
     if (buf.len == 0) return error.NoSpaceLeft;
     const s = try std.fmt.bufPrint(buf[0 .. buf.len - 1], fmt, args);
     buf[s.len] = 0;
@@ -872,8 +872,8 @@ fn quickHint(cfg: *const Config, buf: *[quick_hint_buf]u8) [:0]const u8 {
     var save: [input.max_key_name]u8 = undefined;
     var load: [input.max_key_name]u8 = undefined;
     return bufPrintZ(buf, "{s}/{s}", .{
-        input.keyName(cfg.keys[@intFromEnum(Action.quick_save)], &save),
-        input.keyName(cfg.keys[@intFromEnum(Action.quick_load)], &load),
+        input.keyName(cfg.keys[@backingInt(Action.quick_save)], &save),
+        input.keyName(cfg.keys[@backingInt(Action.quick_load)], &load),
     }) catch "?";
 }
 
@@ -884,7 +884,7 @@ const key_hint_buf = input.max_key_name + 1;
 fn keyHint(cfg: *const Config, action: Action, buf: *[key_hint_buf]u8) [:0]const u8 {
     var name: [input.max_key_name]u8 = undefined;
     return bufPrintZ(buf, "{s}", .{
-        input.keyName(cfg.keys[@intFromEnum(action)], &name),
+        input.keyName(cfg.keys[@backingInt(action)], &name),
     }) catch "?";
 }
 
@@ -1367,7 +1367,7 @@ test "scanlines are an option, a menu row, and a key" {
     var found = false;
     for (video_items) |item| found = found or item.act == .scanlines;
     try std.testing.expect(found);
-    try std.testing.expect(cfg.keys[@intFromEnum(Action.scanlines)] != 0);
+    try std.testing.expect(cfg.keys[@backingInt(Action.scanlines)] != 0);
 }
 
 test "the cartridge card holds what fits and cuts the rest" {

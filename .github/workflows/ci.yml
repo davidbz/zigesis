@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2
         with:
-          version: "0.16.0"
+          version: "0.17.1"
       - name: Check formatting
         run: zig fmt --check src/ test/ build.zig
 
@@ -34,19 +34,18 @@ jobs:
       - uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0
 
   test:
-    name: Test / ${{ matrix.os }} / Zig ${{ matrix.zig }}
+    name: Test / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        zig: ["0.16.0"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2
         with:
-          version: ${{ matrix.zig }}
+          version: "0.17.1"
       # raylib links against X11/GL on Linux; macOS and Windows runners
       # already ship the frameworks/SDK libraries it needs.
       - name: Install raylib build dependencies
@@ -64,10 +63,9 @@ jobs:
             ~/.cache/zig
             ~/Library/Caches/zig
             ~/AppData/Local/zig
-          key: zig-${{ runner.os }}-${{ matrix.zig }}-${{ hashFiles('build.zig.zon') }}
+          key: zig-${{ runner.os }}-0.17.1-${{ hashFiles('build.zig.zon') }}
           restore-keys: |
-            zig-${{ runner.os }}-${{ matrix.zig }}-
-            zig-${{ runner.os }}-
+            zig-${{ runner.os }}-0.17.1-
       # Both fetches come before `check`: the ROM suite and the Nuked-OPN2
       # differential suite skip themselves when their data is missing, so a
       # fetch that runs late is a green build that tested less than it looks.
@@ -90,15 +88,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2
         with:
-          version: "0.16.0"
+          version: "0.17.1"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             .zig-cache
             ~/.cache/zig
-          key: zig-vdpfifo-${{ runner.os }}-${{ hashFiles('build.zig.zon') }}
+          key: zig-vdpfifo-${{ runner.os }}-0.17.1-${{ hashFiles('build.zig.zon') }}
           restore-keys: |
-            zig-vdpfifo-${{ runner.os }}-
+            zig-vdpfifo-${{ runner.os }}-0.17.1-
       - name: Fetch test ROM
         shell: bash
         run: tools/fetch_test_roms.sh

@@ -62,7 +62,7 @@ pub const Config = struct {
                 cfg.pads[1] = std.meta.stringToEnum(PadType, val) orelse cfg.pads[1];
             } else if (std.mem.startsWith(u8, key, "key.")) {
                 const action = std.meta.stringToEnum(input.Action, key["key.".len..]) orelse continue;
-                cfg.keys[@intFromEnum(action)] = input.keyCode(val) orelse continue;
+                cfg.keys[@backingInt(action)] = input.keyCode(val) orelse continue;
             }
         }
         // A file without a version line is from nowhere we know.
@@ -80,7 +80,7 @@ pub const Config = struct {
         try w.print("pad1 = {s}\npad2 = {s}\n", .{ @tagName(cfg.pads[0]), @tagName(cfg.pads[1]) });
         var buf: [input.max_key_name]u8 = undefined;
         for (std.enums.values(input.Action)) |action| {
-            const key = cfg.keys[@intFromEnum(action)];
+            const key = cfg.keys[@backingInt(action)];
             try w.print("key.{s} = {s}\n", .{ @tagName(action), input.keyName(key, &buf) });
         }
     }
@@ -98,8 +98,8 @@ fn parseBool(val: []const u8) ?bool {
 
 test "a written config parses back identical" {
     var cfg = Config{ .scale = 2, .fullscreen = true, .region = .pal, .scanlines = true, .audio = false, .volume = 42, .pads = .{ .six, .three } };
-    cfg.keys[@intFromEnum(input.Action.p1_start)] = 'Q';
-    cfg.keys[@intFromEnum(input.Action.menu)] = 348; // unnamed: goes out as a number
+    cfg.keys[@backingInt(input.Action.p1_start)] = 'Q';
+    cfg.keys[@backingInt(input.Action.menu)] = 348; // unnamed: goes out as a number
 
     var buf: [4096]u8 = undefined;
     var w = std.Io.Writer.fixed(&buf);
@@ -120,7 +120,7 @@ test "junk and out-of-range values fall back instead of failing" {
     try std.testing.expectEqual(@as(u8, max_scale), cfg.scale);
     try std.testing.expectEqual(@as(u8, 100), cfg.volume);
     try std.testing.expectEqual(Region.auto, cfg.region);
-    try std.testing.expectEqual(input.keyCode("F1").?, cfg.keys[@intFromEnum(input.Action.p1_up)]);
+    try std.testing.expectEqual(input.keyCode("F1").?, cfg.keys[@backingInt(input.Action.p1_up)]);
 }
 
 test "a foreign or unversioned file is ignored whole" {
