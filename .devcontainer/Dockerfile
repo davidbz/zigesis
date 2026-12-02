@@ -33,7 +33,7 @@ RUN echo 'source /usr/share/bash-completion/bash_completion' >> /home/vscode/.ba
 
 # Official Zig release signing key (https://ziglang.org/download/).
 ARG ZIG_MINISIGN_KEY=RWSGOq2NVecA2UPNdBUZykf1CCb147pkmdtYxgb3Ti+JO/wCYvhbAb/U
-ARG ZIG_VERSION=0.16.0
+ARG ZIG_VERSION=0.17.1
 RUN ARCH=$(uname -m) && \
     URL="https://ziglang.org/download/${ZIG_VERSION}/zig-${ARCH}-linux-${ZIG_VERSION}.tar.xz" && \
     curl -fL "$URL" -o /tmp/zig.tar.xz && \
