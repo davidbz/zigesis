@@ -13,6 +13,14 @@ fn dirExists(b: *std.Build, rel: []const u8) bool {
     return true;
 }
 
+fn forwardArgs(b: *std.Build, run: *std.Build.Step.Run) void {
+    if (comptime @hasField(std.Build, "args")) {
+        if (b.args) |args| run.addArgs(args);
+    } else {
+        run.addPassthruArgs();
+    }
+}
+
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
@@ -216,11 +224,7 @@ pub fn build(b: *std.Build) void {
     const vdpfifo_run = b.addRunArtifact(vdpfifo);
     vdpfifo_run.setCwd(b.path(".")); // roms/ is resolved relative to the project
 
-    if (comptime @hasField(std.Build, "args")) {
-        if (b.args) |args| vdpfifo_run.addArgs(args);
-    } else {
-        vdpfifo_run.addPassthruArgs();
-    }
+    forwardArgs(b, vdpfifo_run);
 
     b.step("vdpfifo", "Walk VDPFIFOTesting and print its scoreboard (needs roms/)")
         .dependOn(&vdpfifo_run.step);
@@ -245,11 +249,7 @@ pub fn build(b: *std.Build) void {
     const compat_run = b.addRunArtifact(compat);
     compat_run.setCwd(b.path(".")); // roms/ is resolved relative to the project
 
-    if (comptime @hasField(std.Build, "args")) {
-        if (b.args) |args| compat_run.addArgs(args);
-    } else {
-        compat_run.addPassthruArgs();
-    }
+    forwardArgs(b, compat_run);
 
     b.step("compat", "Boot every ROM in a directory headless and report what it did")
         .dependOn(&compat_run.step);
@@ -327,11 +327,7 @@ pub fn build(b: *std.Build) void {
         run.setCwd(b.path(".")); // roms/ is resolved relative to the project
         run.step.dependOn(b.getInstallStep());
 
-        if (comptime @hasField(std.Build, "args")) {
-            if (b.args) |args| run.addArgs(args);
-        } else {
-            run.addPassthruArgs();
-        }
+        forwardArgs(b, run);
         b.step("run", "Run a Genesis ROM (needs roms/)").dependOn(&run.step);
     }
 }
