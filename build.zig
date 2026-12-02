@@ -4,12 +4,11 @@ const std = @import("std");
 /// it has been fetched — a fresh checkout still builds and tests green.
 fn dirExists(b: *std.Build, rel: []const u8) bool {
     if (comptime @hasField(std.Build, "root")) {
-        var dir = b.root.openDir(b.graph.io, rel, .{}) catch return false;
-        dir.close(b.graph.io);
+        b.root.access(b.graph.io, rel, .{}) catch return false;
     } else if (comptime @hasField(std.Build, "build_root")) {
         b.build_root.handle.access(b.graph.io, rel, .{}) catch return false;
     } else {
-        return false;
+        @compileError("std.Build has neither `root` nor `build_root`");
     }
     return true;
 }
