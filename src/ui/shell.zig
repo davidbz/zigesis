@@ -199,7 +199,7 @@ pub const Ui = struct {
     /// failure reaches the user, since there is nowhere else for it to go.
     pub fn status(ui: *Ui, comptime fmt: []const u8, args: anytype) void {
         ui.status_text = @splat(0);
-        _ = bufPrintZ(&ui.status_text, fmt, args) catch {};
+        _ = std.mem.printSentinel(&ui.status_text, fmt, args, 0) catch {};
         ui.status_until = rl.GetTime() + status_seconds;
         std.debug.print("{s}\n", .{std.mem.sliceTo(&ui.status_text, 0)});
     }
@@ -746,7 +746,7 @@ fn drawRow(y: c_int, selected: bool) void {
 
 fn valueText(act: Act, cfg: *const Config, ui: *const Ui, buf: []u8) ?[:0]const u8 {
     return switch (act) {
-        .scale => bufPrintZ(buf, "{d}x", .{cfg.scale}) catch null,
+        .scale => std.mem.printSentinel(buf, "{d}x", .{cfg.scale}, 0) catch null,
         .fullscreen => if (cfg.fullscreen) "on" else "off",
         .scanlines => if (cfg.scanlines) "on" else "off",
         .region => switch (cfg.region) {
@@ -756,22 +756,15 @@ fn valueText(act: Act, cfg: *const Config, ui: *const Ui, buf: []u8) ?[:0]const 
         },
         .audio_on => if (cfg.audio) "on" else "off",
         .pad => |n| if (cfg.pads[n] == .six) "6-button" else "3-button",
-        .volume => bufPrintZ(buf, "{d}%", .{cfg.volume}) catch null,
+        .volume => std.mem.printSentinel(buf, "{d}%", .{cfg.volume}, 0) catch null,
         .bind => |action| blk: {
             if (ui.rebind == action) break :blk "press a key...";
             var name: [input.max_key_name]u8 = undefined;
-            break :blk bufPrintZ(buf, "{s}", .{input.keyName(cfg.keys[@backingInt(action)], &name)}) catch null;
+            break :blk std.mem.printSentinel(buf, "{s}", .{input.keyName(cfg.keys[@backingInt(action)], &name)}, 0) catch null;
         },
         .slot => |n| stampText(ui.stamps[n], ui.now, buf),
         else => null,
     };
-}
-
-pub fn bufPrintZ(buf: []u8, comptime fmt: []const u8, args: anytype) std.fmt.BufPrintError![:0]u8 {
-    if (buf.len == 0) return error.NoSpaceLeft;
-    const s = try std.fmt.bufPrint(buf[0 .. buf.len - 1], fmt, args);
-    buf[s.len] = 0;
-    return buf[0..s.len :0];
 }
 
 /// What a slot's row says on the right: whether there is anything in it, and
@@ -781,9 +774,9 @@ pub fn stampText(stamp: i64, now: i64, buf: []u8) ?[:0]const u8 {
     if (stamp == 0) return "empty";
     const secs = @max(now - stamp, 0);
     if (secs < 60) return "just now";
-    if (secs < 60 * 60) return bufPrintZ(buf, "{d}m ago", .{@divTrunc(secs, 60)}) catch null;
-    if (secs < 24 * 60 * 60) return bufPrintZ(buf, "{d}h ago", .{@divTrunc(secs, 60 * 60)}) catch null;
-    return bufPrintZ(buf, "{d}d ago", .{@divTrunc(secs, 24 * 60 * 60)}) catch null;
+    if (secs < 60 * 60) return std.mem.printSentinel(buf, "{d}m ago", .{@divTrunc(secs, 60)}, 0) catch null;
+    if (secs < 24 * 60 * 60) return std.mem.printSentinel(buf, "{d}h ago", .{@divTrunc(secs, 60 * 60)}, 0) catch null;
+    return std.mem.printSentinel(buf, "{d}d ago", .{@divTrunc(secs, 24 * 60 * 60)}, 0) catch null;
 }
 
 /// Enough for the longest name below, which is "quicksave".
@@ -793,7 +786,7 @@ pub const max_slot_name = "quicksave".len;
 /// there, and "quick" is what F6 wrote, not "slot 8".
 pub fn slotName(slot: u8, buf: []u8) []const u8 {
     if (slot == quick_slot) return "quicksave";
-    return std.fmt.bufPrint(buf, "slot {d}", .{slot}) catch "slot";
+    return std.mem.print(buf, "slot {d}", .{slot}) catch "slot";
 }
 
 fn drawBrowser(ui: *const Ui) void {
@@ -871,10 +864,10 @@ const name_floor_chars = 4;
 fn quickHint(cfg: *const Config, buf: *[quick_hint_buf]u8) [:0]const u8 {
     var save: [input.max_key_name]u8 = undefined;
     var load: [input.max_key_name]u8 = undefined;
-    return bufPrintZ(buf, "{s}/{s}", .{
+    return std.mem.printSentinel(buf, "{s}/{s}", .{
         input.keyName(cfg.keys[@backingInt(Action.quick_save)], &save),
         input.keyName(cfg.keys[@backingInt(Action.quick_load)], &load),
-    }) catch "?";
+    }, 0) catch "?";
 }
 
 /// One key name, terminated for raylib: `input.keyName` writes a slice, and
@@ -883,9 +876,9 @@ const key_hint_buf = input.max_key_name + 1;
 
 fn keyHint(cfg: *const Config, action: Action, buf: *[key_hint_buf]u8) [:0]const u8 {
     var name: [input.max_key_name]u8 = undefined;
-    return bufPrintZ(buf, "{s}", .{
+    return std.mem.printSentinel(buf, "{s}", .{
         input.keyName(cfg.keys[@backingInt(action)], &name),
-    }) catch "?";
+    }, 0) catch "?";
 }
 
 fn drawBar(ui: *const Ui, cfg: *const Config) void {
@@ -915,7 +908,7 @@ fn drawBar(ui: *const Ui, cfg: *const Config) void {
     var right = w - gap;
     if (ui.paused) {
         right = barIcon(right, ty, fs, .pause, hilite);
-    } else if (bufPrintZ(&buf, "{d} FPS", .{rl.GetFPS()})) |fps| {
+    } else if (std.mem.printSentinel(&buf, "{d} FPS", .{rl.GetFPS()}, 0)) |fps| {
         right = barField(right, ty, fs, fps, fps_field, dim);
     } else |_| {}
     if (!cfg.audio or cfg.volume == 0) right = barIcon(right, ty, fs, .mute, bad);

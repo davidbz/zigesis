@@ -79,7 +79,7 @@ const Score = struct {
 };
 
 fn parseScore(text: []const u8) ?Score {
-    const open = std.mem.indexOfScalar(u8, text, '(') orelse return null;
+    const open = std.mem.findScalar(u8, text, '(') orelse return null;
     var it = std.mem.tokenizeAny(u8, text[open + 1 ..], "/) ");
     var s: Score = .{};
     inline for (.{ &s.pass, &s.fail, &s.total }) |field| {
@@ -179,7 +179,7 @@ pub fn main(init: std.process.Init) !void {
             const text = readRow(&g.v, @intCast(row), &buf);
             // Everything but the numbered test names: the title, the tally,
             // and the key legend are the same on every page.
-            if (std.mem.indexOfScalar(u8, text, '.') == null) continue;
+            if (std.mem.findScalar(u8, text, '.') == null) continue;
             std.debug.print("  {s}\n", .{text});
         }
         prev = now;

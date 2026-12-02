@@ -17,7 +17,14 @@ RUN apt-get update && apt-get install -y \
     nodejs \
     xxd \
     ripgrep \
-    minisign && \
+    minisign \
+    libgl1-mesa-dev \
+    libx11-dev \
+    libxrandr-dev \
+    libxinerama-dev \
+    libxcursor-dev \
+    libxi-dev \
+    libasound2-dev && \
     apt-get autoremove -y && \
     apt-get clean autoclean && \
     rm -rf /var/lib/apt/lists/*
