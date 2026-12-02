@@ -689,7 +689,7 @@ fn windowed(
             // they sort in.
             .screenshot => if (path) |p| {
                 var buf: [shell.max_path]u8 = undefined;
-                const shot_path = shell.bufPrintZ(&buf, "{s}.{d}.png", .{ p, frames }) catch continue;
+                const shot_path = std.mem.printSentinel(&buf, "{s}.{d}.png", .{ p, frames }, 0) catch continue;
                 const shot = shotImage(g);
                 defer rl.UnloadImage(shot);
                 if (rl.ExportImage(shot, shot_path.ptr)) {

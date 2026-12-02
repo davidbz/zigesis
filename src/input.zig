@@ -239,7 +239,7 @@ pub fn keyName(key: u32, buf: []u8) []const u8 {
         buf[0] = @intCast(key);
         return buf[0..1];
     }
-    return std.fmt.bufPrint(buf, "{d}", .{key}) catch "?";
+    return std.mem.print(buf, "{d}", .{key}) catch "?";
 }
 
 pub fn keyCode(name: []const u8) ?u32 {

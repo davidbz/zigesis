@@ -164,7 +164,7 @@ fn romRegions(rom: []const u8) u3 {
     // 'E' is both a region letter and a hex digit, so the letter form has to
     // win whenever the whole field reads as letters.
     for (field) |ch| {
-        if (std.mem.indexOfScalar(u8, "JUE", ch) == null) break;
+        if (std.mem.findScalar(u8, "JUE", ch) == null) break;
     } else {
         var out: u3 = 0;
         for (field) |ch| out |= switch (ch) {

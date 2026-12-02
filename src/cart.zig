@@ -249,7 +249,7 @@ pub fn deinterleave(image: []u8) usize {
             dst[i * 2 + 1] = odd;
         }
     }
-    std.mem.copyForwards(u8, image[0..body.len], body);
+    @memmove(image[0..body.len], body);
     return body.len;
 }
 

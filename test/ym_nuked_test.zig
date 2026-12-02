@@ -317,7 +317,7 @@ test "every algorithm matches Nuked" {
         keyOn(&s, 0, 0xf0);
 
         var name: [24]u8 = undefined;
-        const d = try diff(try std.fmt.bufPrint(&name, "algorithm {d}", .{alg}), &s, 16384, false);
+        const d = try diff(try std.mem.print(&name, "algorithm {d}", .{alg}), &s, 16384, false);
         // Feedback squares any per-sample difference back into the operator,
         // so the algorithms that use it drift furthest.
         try testing.expect(d.rms < 0.01);
@@ -381,7 +381,7 @@ test "the LFO's amplitude and pitch sweeps match Nuked" {
         keyOn(&s, 0, 0xf0);
 
         var name: [24]u8 = undefined;
-        const d = try diff(try std.fmt.bufPrint(&name, "LFO freq {d}", .{freq}), &s, 32_768, false);
+        const d = try diff(try std.mem.print(&name, "LFO freq {d}", .{freq}), &s, 32_768, false);
         // Both the sweep's phase and its effect on pitch are exact, so any
         // drift at all is a bug rather than a rounding difference.
         try testing.expect(d.max == 0);
@@ -400,7 +400,7 @@ test "detune and multiple match Nuked over their whole range" {
         keyOn(&s, 0, 0xf0);
 
         var name: [24]u8 = undefined;
-        const d = try diff(try std.fmt.bufPrint(&name, "detune {d}", .{dt}), &s, 8192, false);
+        const d = try diff(try std.mem.print(&name, "detune {d}", .{dt}), &s, 8192, false);
         // Pitch is exact or it is not: a wrong detune drifts out of phase and
         // the error grows without bound.
         try testing.expect(d.max == 0);
@@ -426,7 +426,7 @@ test "channel 6's DAC and the ladder effect match Nuked" {
 
         var name: [24]u8 = undefined;
         const d = try diff(
-            try std.fmt.bufPrint(&name, "DAC ladder={}", .{ladder}),
+            try std.mem.print(&name, "DAC ladder={}", .{ladder}),
             &s,
             8192,
             ladder,

@@ -38,7 +38,7 @@ pub const Config = struct {
         while (lines.next()) |raw| {
             const line = std.mem.trim(u8, raw, " \t");
             if (line.len == 0 or line[0] == '#') continue;
-            const eq = std.mem.indexOfScalar(u8, line, '=') orelse continue;
+            const eq = std.mem.findScalar(u8, line, '=') orelse continue;
             const key = std.mem.trim(u8, line[0..eq], " \t");
             const val = std.mem.trim(u8, line[eq + 1 ..], " \t");
             if (std.mem.eql(u8, key, "version")) {
