@@ -3,25 +3,11 @@ const std = @import("std");
 /// Test data is gitignored, so the steps that need it are wired up only when
 /// it has been fetched — a fresh checkout still builds and tests green.
 fn dirExists(b: *std.Build, rel: []const u8) bool {
-    if (comptime @hasField(std.Build, "root")) {
-        b.root.access(b.graph.io, rel, .{}) catch return false;
-    } else if (comptime @hasField(std.Build, "build_root")) {
-        b.build_root.handle.access(b.graph.io, rel, .{}) catch return false;
-    } else {
-        @compileError("std.Build has neither `root` nor `build_root`");
-    }
+    b.root.access(b.graph.io, rel, .{}) catch return false;
     return true;
 }
 
-fn forwardArgs(b: *std.Build, run: *std.Build.Step.Run) void {
-    if (comptime @hasField(std.Build, "args")) {
-        if (b.args) |args| run.addArgs(args);
-    } else {
-        run.addPassthruArgs();
-    }
-}
-
-pub fn build(b: *std.Build) void {
+pub fn build(b: *std.Build) !void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
@@ -224,7 +210,7 @@ pub fn build(b: *std.Build) void {
     const vdpfifo_run = b.addRunArtifact(vdpfifo);
     vdpfifo_run.setCwd(b.path(".")); // roms/ is resolved relative to the project
 
-    forwardArgs(b, vdpfifo_run);
+    vdpfifo_run.addPassthruArgs();
 
     b.step("vdpfifo", "Walk VDPFIFOTesting and print its scoreboard (needs roms/)")
         .dependOn(&vdpfifo_run.step);
@@ -249,87 +235,81 @@ pub fn build(b: *std.Build) void {
     const compat_run = b.addRunArtifact(compat);
     compat_run.setCwd(b.path(".")); // roms/ is resolved relative to the project
 
-    forwardArgs(b, compat_run);
+    compat_run.addPassthruArgs();
 
     b.step("compat", "Boot every ROM in a directory headless and report what it did")
         .dependOn(&compat_run.step);
 
     // --- the emulator ----------------------------------------------------------
-    // raylib is a lazy dependency, but zigesis always needs it: the call below
-    // still runs on every build after a fresh clone, a build script cannot
-    // see which step was asked for.
-    if (b.lazyDependency("raylib", .{
+    const raylib_dep = try b.dependencyLazy("raylib", .{
         .target = target,
         .optimize = optimize,
         .rmodels = false,
-    })) |raylib_dep| {
-        // TODO: Zig 0.17 deprecates std.Build.Step.TranslateC in favour of
-        // the external translate_c package.
-        const raylib_c = b.addTranslateC(.{
-            .root_source_file = raylib_dep.path("src/raylib.h"),
-            .target = target,
-            .optimize = optimize,
-        });
-        const raylib_c_mod = raylib_c.createModule();
-        const zigesis = b.addExecutable(.{
-            .name = "zigesis",
-            .root_module = b.createModule(.{
-                .root_source_file = b.path("src/main.zig"),
-                .target = target,
-                .optimize = optimize,
-                .link_libc = true, // raylib is C; its translated header needs libc
-                .imports = &.{
-                    .{ .name = "rl", .module = raylib_c_mod },
-                    .{ .name = "genesis", .module = genesis },
-                    .{ .name = "cart", .module = cart },
-                    .{ .name = "scheduler", .module = scheduler },
-                    .{ .name = "vdp", .module = vdp },
-                    .{ .name = "audio", .module = audio },
-                    .{ .name = "config", .module = cfg },
-                    .{ .name = "input", .module = input },
-                    .{ .name = "snow", .module = snow },
-                    .{ .name = "state", .module = state },
-                },
-            }),
-        });
-        // The menu's arithmetic is testable without a window; the drawing is
-        // not. This links raylib because `shell.zig` imports its header, and
-        // runs nothing that needs a display.
-        const shell = b.createModule(.{
-            .root_source_file = b.path("src/ui/shell.zig"),
+    });
+    const raylib_c = b.addTranslateC(.{
+        .root_source_file = raylib_dep.path("src/raylib.h"),
+        .target = target,
+        .optimize = optimize,
+    });
+    const raylib_c_mod = raylib_c.createModule();
+    const zigesis = b.addExecutable(.{
+        .name = "zigesis",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/main.zig"),
             .target = target,
             .optimize = optimize,
             .link_libc = true,
             .imports = &.{
                 .{ .name = "rl", .module = raylib_c_mod },
+                .{ .name = "genesis", .module = genesis },
+                .{ .name = "cart", .module = cart },
+                .{ .name = "scheduler", .module = scheduler },
+                .{ .name = "vdp", .module = vdp },
+                .{ .name = "audio", .module = audio },
                 .{ .name = "config", .module = cfg },
                 .{ .name = "input", .module = input },
+                .{ .name = "snow", .module = snow },
+                .{ .name = "state", .module = state },
             },
-        });
-        shell.linkLibrary(raylib_dep.artifact("raylib"));
-        const shell_tests = b.addTest(.{ .root_module = shell });
-        if (target.result.os.tag == .linux) shell_tests.use_lld = false;
-        test_step.dependOn(&b.addRunArtifact(shell_tests).step);
-        check_step.dependOn(&shell_tests.step);
+        }),
+    });
+    // The menu's arithmetic is testable without a window; the drawing is
+    // not. This links raylib because `shell.zig` imports its header, and
+    // runs nothing that needs a display.
+    const shell = b.createModule(.{
+        .root_source_file = b.path("src/ui/shell.zig"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+        .imports = &.{
+            .{ .name = "rl", .module = raylib_c_mod },
+            .{ .name = "config", .module = cfg },
+            .{ .name = "input", .module = input },
+        },
+    });
+    shell.linkLibrary(raylib_dep.artifact("raylib"));
+    const shell_tests = b.addTest(.{ .root_module = shell });
+    if (target.result.os.tag == .linux) shell_tests.use_lld = false;
+    test_step.dependOn(&b.addRunArtifact(shell_tests).step);
+    check_step.dependOn(&shell_tests.step);
 
-        zigesis.root_module.linkLibrary(raylib_dep.artifact("raylib"));
-        // ponytail: zig folds raylib's system libs (libGL.so, libX11.so, ...)
-        // into libraylib.a as archive members (ziglang/zig#20476). LLD warns
-        // once per member, and the build runner turns any unexpected linker
-        // stderr into a failed step — even though the same libraries are
-        // already on the link line as -lGL -lX11 ... and the link is fine.
-        // The self-hosted ELF linker skips them silently, but only ELF: the
-        // COFF and MachO backends cannot link this yet, so those keep LLD.
-        // Drop this once zig stops archiving .so paths.
-        if (target.result.os.tag == .linux) zigesis.use_lld = false;
-        b.installArtifact(zigesis);
-        check_step.dependOn(&zigesis.step);
+    zigesis.root_module.linkLibrary(raylib_dep.artifact("raylib"));
+    // ponytail: zig folds raylib's system libs (libGL.so, libX11.so, ...)
+    // into libraylib.a as archive members (ziglang/zig#20476). LLD warns
+    // once per member, and the build runner turns any unexpected linker
+    // stderr into a failed step — even though the same libraries are
+    // already on the link line as -lGL -lX11 ... and the link is fine.
+    // The self-hosted ELF linker skips them silently, but only ELF: the
+    // COFF and MachO backends cannot link this yet, so those keep LLD.
+    // Drop this once zig stops archiving .so paths.
+    if (target.result.os.tag == .linux) zigesis.use_lld = false;
+    b.installArtifact(zigesis);
+    check_step.dependOn(&zigesis.step);
 
-        const run = b.addRunArtifact(zigesis);
-        run.setCwd(b.path(".")); // roms/ is resolved relative to the project
-        run.step.dependOn(b.getInstallStep());
+    const run = b.addRunArtifact(zigesis);
+    run.setCwd(b.path(".")); // roms/ is resolved relative to the project
+    run.step.dependOn(b.getInstallStep());
 
-        forwardArgs(b, run);
-        b.step("run", "Run a Genesis ROM (needs roms/)").dependOn(&run.step);
-    }
+    run.addPassthruArgs();
+    b.step("run", "Run a Genesis ROM (needs roms/)").dependOn(&run.step);
 }

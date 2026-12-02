@@ -55,12 +55,12 @@ pub const Action = enum {
 
     pub const count = std.enums.values(Action).len;
     /// Buttons on one pad; actions past `pads * pad_count` are hotkeys.
-    pub const pad_count = @intFromEnum(Action.p1_mode) + 1;
+    pub const pad_count = @backingInt(Action.p1_mode) + 1;
     pub const pads = 2;
 
     /// The `Genesis.buttons` bit this action holds down, or 0 for a hotkey.
     pub fn padMask(a: Action) u16 {
-        const i = @intFromEnum(a);
+        const i = @backingInt(a);
         return if (i < pads * pad_count) @as(u16, 1) << @intCast(i % pad_count) else 0;
     }
 
@@ -117,33 +117,33 @@ pub const Bindings = [Action.count]u32;
 /// a handful of games read and no default key is worth a conflict over.
 pub const defaults: Bindings = blk: {
     var b: Bindings = @splat(0);
-    b[@intFromEnum(Action.p1_up)] = key_up;
-    b[@intFromEnum(Action.p1_down)] = key_down;
-    b[@intFromEnum(Action.p1_left)] = key_left;
-    b[@intFromEnum(Action.p1_right)] = key_right;
-    b[@intFromEnum(Action.p1_a)] = 'A';
-    b[@intFromEnum(Action.p1_b)] = 'S';
-    b[@intFromEnum(Action.p1_c)] = 'D';
+    b[@backingInt(Action.p1_up)] = key_up;
+    b[@backingInt(Action.p1_down)] = key_down;
+    b[@backingInt(Action.p1_left)] = key_left;
+    b[@backingInt(Action.p1_right)] = key_right;
+    b[@backingInt(Action.p1_a)] = 'A';
+    b[@backingInt(Action.p1_b)] = 'S';
+    b[@backingInt(Action.p1_c)] = 'D';
     // The six-button pad's top row sits above A/B/C, so its keys do too. They
     // do nothing until a port is set to a six-button pad in the options.
-    b[@intFromEnum(Action.p1_x)] = 'Q';
-    b[@intFromEnum(Action.p1_y)] = 'W';
-    b[@intFromEnum(Action.p1_z)] = 'E';
-    b[@intFromEnum(Action.p1_start)] = key_enter;
-    b[@intFromEnum(Action.menu)] = key_escape;
-    b[@intFromEnum(Action.pause)] = 'P';
-    b[@intFromEnum(Action.reset)] = key_f5;
-    b[@intFromEnum(Action.fullscreen)] = key_f11;
-    b[@intFromEnum(Action.open)] = 'O';
-    b[@intFromEnum(Action.save_state)] = key_f2;
-    b[@intFromEnum(Action.next_slot)] = key_f3;
-    b[@intFromEnum(Action.load_state)] = key_f4;
-    b[@intFromEnum(Action.quick_save)] = key_f6;
-    b[@intFromEnum(Action.quick_load)] = key_f7;
-    b[@intFromEnum(Action.fast_forward)] = key_tab;
-    b[@intFromEnum(Action.frame_advance)] = key_f8;
-    b[@intFromEnum(Action.screenshot)] = key_f12;
-    b[@intFromEnum(Action.scanlines)] = ' ';
+    b[@backingInt(Action.p1_x)] = 'Q';
+    b[@backingInt(Action.p1_y)] = 'W';
+    b[@backingInt(Action.p1_z)] = 'E';
+    b[@backingInt(Action.p1_start)] = key_enter;
+    b[@backingInt(Action.menu)] = key_escape;
+    b[@backingInt(Action.pause)] = 'P';
+    b[@backingInt(Action.reset)] = key_f5;
+    b[@backingInt(Action.fullscreen)] = key_f11;
+    b[@backingInt(Action.open)] = 'O';
+    b[@backingInt(Action.save_state)] = key_f2;
+    b[@backingInt(Action.next_slot)] = key_f3;
+    b[@backingInt(Action.load_state)] = key_f4;
+    b[@backingInt(Action.quick_save)] = key_f6;
+    b[@backingInt(Action.quick_load)] = key_f7;
+    b[@backingInt(Action.fast_forward)] = key_tab;
+    b[@backingInt(Action.frame_advance)] = key_f8;
+    b[@backingInt(Action.screenshot)] = key_f12;
+    b[@backingInt(Action.scanlines)] = ' ';
     break :blk b;
 };
 
@@ -178,10 +178,10 @@ pub fn buttons(b: Bindings, pad: usize, down: *const fn (u32) bool) u16 {
 
 /// True when two actions share a key, which the rebinding UI highlights.
 pub fn conflicts(b: Bindings, a: Action) bool {
-    const key = b[@intFromEnum(a)];
+    const key = b[@backingInt(a)];
     if (key == 0) return false;
     for (b, 0..) |other, i| {
-        if (other == key and i != @intFromEnum(a)) return true;
+        if (other == key and i != @backingInt(a)) return true;
     }
     return false;
 }
@@ -274,7 +274,7 @@ test "bindings turn held keys into a pad byte, per pad" {
     try std.testing.expectEqual(p1, buttons(b, 0, &held));
     // Pad 2 is unbound out of the box, and an unbound key is never held.
     try std.testing.expectEqual(@as(u16, 0), buttons(b, 1, &held));
-    b[@intFromEnum(Action.p2_start)] = 'K';
+    b[@backingInt(Action.p2_start)] = 'K';
     try std.testing.expectEqual(genesis.btn_start, buttons(b, 1, &held));
     try std.testing.expectEqual(p1, buttons(b, 0, &held));
 }
@@ -292,7 +292,7 @@ test "every key name round-trips, and fits the buffer they are written to" {
 test "conflicts are found in both directions" {
     var b = defaults;
     try std.testing.expect(!conflicts(b, .p1_up));
-    b[@intFromEnum(Action.pause)] = b[@intFromEnum(Action.p1_a)];
+    b[@backingInt(Action.pause)] = b[@backingInt(Action.p1_a)];
     try std.testing.expect(conflicts(b, .pause));
     try std.testing.expect(conflicts(b, .p1_a));
 }

@@ -2,20 +2,20 @@
     .name = .zigesis,
     .version = "1.1.0",
     .fingerprint = 0xf6e1848491b017ee,
-    .minimum_zig_version = "0.16.0",
+    .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .z68k = .{
-            .url = "git+https://github.com/davidbz/z68k?ref=v0.0.1#6c7d2b1587e4ef87003b9fecc871309d10cabf8a",
-            .hash = "z68k-0.0.1-F4jI29FTBAAqjPtlkDoT0xdLEiQSpQP-Off1b5iDW0S3",
+            .url = "git+https://github.com/davidbz/z68k?ref=v0.0.3#cdf862d2a78a2f9d02e43b2ee18dbd940851b6ec",
+            .hash = "z68k-0.0.3-F4jI21pSBAAwvRoJvbroti-EecIX4HhCBmVEYSaUJlOM",
         },
         .raylib = .{
-            .url = "git+https://github.com/raysan5/raylib#a55d49b754fa157a539666d772135bdb26ae9da0",
-            .hash = "raylib-6.0.0-whq8uAYyPAW1tLAXFW3-RSAAkdqivRstBPwsCqjQEbd1",
+            .url = "git+https://github.com/raysan5/raylib#12e6ef2df4149ea756da9c244d4eaaa680f1b42b",
+            .hash = "raylib-6.0.0-whq8uAWCPAXa2_qz4efL3J2s-GsFgbWWZj8TJi2ZxQGc",
             .lazy = true,
         },
         .z80 = .{
-            .url = "git+https://github.com/davidbz/z80?ref=v0.0.1#965e5c5e5f9570e3d15e13c66754bad0a78620c2",
-            .hash = "z80-0.0.1-32YB2YlBAQB_Y0ZaTZFk8SywDOJGnTt-ES0He64Wjb-Q",
+            .url = "git+https://github.com/davidbz/z80?ref=v0.0.3#66aa8c5035efcc8840938c80a74915f925c9c392",
+            .hash = "z80-0.0.3-32YB2ZVCAQCOd1_Ivzq_uMW5sMhtAPJz5YBzDhvSmuGW",
         },
     },
     .paths = .{
