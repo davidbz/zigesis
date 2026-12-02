@@ -169,12 +169,20 @@ pub fn build(b: *std.Build) !void {
     // emulator, and this step only exists once it is there.
     const nuked_dir = "testdata/nuked-opn2";
     if (dirExists(b, nuked_dir)) {
+        const nuked_h = b.addTranslateC(.{
+            .root_source_file = b.path(nuked_dir ++ "/ym3438.h"),
+            .target = target,
+            .optimize = optimize,
+        });
         const ym_nuked_mod = b.createModule(.{
             .root_source_file = b.path("test/ym_nuked_test.zig"),
             .target = target,
             .optimize = optimize,
             .link_libc = true,
-            .imports = &.{.{ .name = "ym2612", .module = ym2612 }},
+            .imports = &.{
+                .{ .name = "ym2612", .module = ym2612 },
+                .{ .name = "c", .module = nuked_h.createModule() },
+            },
         });
         ym_nuked_mod.addIncludePath(b.path(nuked_dir));
         ym_nuked_mod.addCSourceFile(.{
