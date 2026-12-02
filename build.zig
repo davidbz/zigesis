@@ -263,6 +263,8 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .rmodels = false,
     })) |raylib_dep| {
+        // TODO: Zig 0.17 deprecates std.Build.Step.TranslateC in favour of
+        // the external translate_c package.
         const raylib_c = b.addTranslateC(.{
             .root_source_file = raylib_dep.path("src/raylib.h"),
             .target = target,
@@ -275,7 +277,7 @@ pub fn build(b: *std.Build) void {
                 .root_source_file = b.path("src/main.zig"),
                 .target = target,
                 .optimize = optimize,
-                .link_libc = true,
+                .link_libc = true, // raylib is C; its translated header needs libc
                 .imports = &.{
                     .{ .name = "rl", .module = raylib_c_mod },
                     .{ .name = "genesis", .module = genesis },
