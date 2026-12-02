@@ -767,7 +767,7 @@ fn valueText(act: Act, cfg: *const Config, ui: *const Ui, buf: []u8) ?[:0]const 
     };
 }
 
-fn bufPrintZ(buf: []u8, comptime fmt: []const u8, args: anytype) std.fmt.BufPrintError![:0]u8 {
+pub fn bufPrintZ(buf: []u8, comptime fmt: []const u8, args: anytype) std.fmt.BufPrintError![:0]u8 {
     if (buf.len == 0) return error.NoSpaceLeft;
     const s = try std.fmt.bufPrint(buf[0 .. buf.len - 1], fmt, args);
     buf[s.len] = 0;
