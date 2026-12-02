@@ -3,7 +3,14 @@ const std = @import("std");
 /// Test data is gitignored, so the steps that need it are wired up only when
 /// it has been fetched — a fresh checkout still builds and tests green.
 fn dirExists(b: *std.Build, rel: []const u8) bool {
-    b.build_root.handle.access(b.graph.io, rel, .{}) catch return false;
+    if (comptime @hasField(std.Build, "root")) {
+        var dir = b.root.openDir(b.graph.io, rel, .{}) catch return false;
+        dir.close(b.graph.io);
+    } else if (comptime @hasField(std.Build, "build_root")) {
+        b.build_root.handle.access(b.graph.io, rel, .{}) catch return false;
+    } else {
+        return false;
+    }
     return true;
 }
 
@@ -209,7 +216,13 @@ pub fn build(b: *std.Build) void {
     check_step.dependOn(&vdpfifo.step);
     const vdpfifo_run = b.addRunArtifact(vdpfifo);
     vdpfifo_run.setCwd(b.path(".")); // roms/ is resolved relative to the project
-    if (b.args) |args| vdpfifo_run.addArgs(args);
+
+    if (comptime @hasField(std.Build, "args")) {
+        if (b.args) |args| vdpfifo_run.addArgs(args);
+    } else {
+        vdpfifo_run.addPassthruArgs();
+    }
+
     b.step("vdpfifo", "Walk VDPFIFOTesting and print its scoreboard (needs roms/)")
         .dependOn(&vdpfifo_run.step);
 
@@ -232,7 +245,13 @@ pub fn build(b: *std.Build) void {
     check_step.dependOn(&compat.step);
     const compat_run = b.addRunArtifact(compat);
     compat_run.setCwd(b.path(".")); // roms/ is resolved relative to the project
-    if (b.args) |args| compat_run.addArgs(args);
+
+    if (comptime @hasField(std.Build, "args")) {
+        if (b.args) |args| compat_run.addArgs(args);
+    } else {
+        compat_run.addPassthruArgs();
+    }
+
     b.step("compat", "Boot every ROM in a directory headless and report what it did")
         .dependOn(&compat_run.step);
 
@@ -245,14 +264,21 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .rmodels = false,
     })) |raylib_dep| {
+        const raylib_c = b.addTranslateC(.{
+            .root_source_file = raylib_dep.path("src/raylib.h"),
+            .target = target,
+            .optimize = optimize,
+        });
+        const raylib_c_mod = raylib_c.createModule();
         const zigesis = b.addExecutable(.{
             .name = "zigesis",
             .root_module = b.createModule(.{
                 .root_source_file = b.path("src/main.zig"),
                 .target = target,
                 .optimize = optimize,
-                .link_libc = true, // raylib.h comes in through @cImport
+                .link_libc = true,
                 .imports = &.{
+                    .{ .name = "rl", .module = raylib_c_mod },
                     .{ .name = "genesis", .module = genesis },
                     .{ .name = "cart", .module = cart },
                     .{ .name = "scheduler", .module = scheduler },
@@ -274,6 +300,7 @@ pub fn build(b: *std.Build) void {
             .optimize = optimize,
             .link_libc = true,
             .imports = &.{
+                .{ .name = "rl", .module = raylib_c_mod },
                 .{ .name = "config", .module = cfg },
                 .{ .name = "input", .module = input },
             },
@@ -300,7 +327,12 @@ pub fn build(b: *std.Build) void {
         const run = b.addRunArtifact(zigesis);
         run.setCwd(b.path(".")); // roms/ is resolved relative to the project
         run.step.dependOn(b.getInstallStep());
-        if (b.args) |args| run.addArgs(args);
+
+        if (comptime @hasField(std.Build, "args")) {
+            if (b.args) |args| run.addArgs(args);
+        } else {
+            run.addPassthruArgs();
+        }
         b.step("run", "Run a Genesis ROM (needs roms/)").dependOn(&run.step);
     }
 }

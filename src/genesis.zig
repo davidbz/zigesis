@@ -631,7 +631,7 @@ test "Z80 reset clears architectural state and holds it there until released" {
 
 test "Z80 bank register shifts in LSB-first and windows the 68k bus" {
     var c = Cpu{};
-    const rom = [_]u8{0xAB} ** 0x9000;
+    const rom: [0x9000]u8 = @splat(0xAB);
     var g = Genesis{ .rom = &rom, .cpu = &c };
 
     // Selects bank 1 (bit 8 set): write nine bits, a single 1 then eight 0s.
@@ -953,7 +953,7 @@ test "backup RAM answers on the cartridge bus once $A130F1 switches it in" {
 
 test "the $A130F3 mapper is reachable as a word write, on the low byte" {
     var c = Cpu{};
-    const rom = [_]u8{0x11} ** 0x1000;
+    const rom: [0x1000]u8 = @splat(0x11);
     var g = Genesis.init(&rom, &c);
 
     g.write16(0xA1_30F2, 0x0003); // slot 1 <- page 3
