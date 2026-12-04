@@ -114,7 +114,7 @@ pub const Mixer = struct {
     emitted: u64 = 0,
     produced: u64 = 0,
 
-    sources: [2]Source = @splat(.{}),
+    sources: [@typeInfo(Chip).@"enum".field_names.len]Source = @splat(.{}),
 
     volume_pct: u8 = 100,
 

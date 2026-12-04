@@ -37,7 +37,7 @@ const checkpoints = [_]Checkpoint{
     .{ .frame = 900, .expected = 0xad0f63028af8ca82 }, // save-data menu, past Start
 };
 
-/// The scripted input log DESIGN.md §6.3 asks for, inline rather than in a
+/// A scripted input log, inline rather than in a
 /// fixture file: Start held over these frames takes this ROM off its title
 /// screen into the save-data menu, so the suite covers a screen that only
 /// appears if input actually reaches the machine.
@@ -131,7 +131,7 @@ test "the resampled sound output is the same bytes every run" {
 
     // A frame of emulated time is a frame's worth of 48 kHz samples; anything
     // else means the pipeline is running at the wrong rate, and a pitch-wrong
-    // soundtrack is exactly the M2 hazard DESIGN.md §7 warns about.
+    // soundtrack is the classic clock-divider bug.
     const mclk = @as(u64, genesis.mclk_per_line) * genesis.lines_per_frame * audio_frames;
     const psg_frames = (mclk / genesis.mclk_per_psg) * genesis.psg_rate.out / genesis.psg_rate.in;
     const ym_frames = (mclk / genesis.mclk_per_ym) * genesis.ym_rate.out / genesis.ym_rate.in;
@@ -159,8 +159,8 @@ test "the resampled sound output is the same bytes every run" {
 ///
 /// ponytail: page 1 only, which is tests 1-9. Walking all 18 pages needs a
 /// Start press per page and ten minutes of emulated time — minutes of it in a
-/// debug build — so the full score (111 of 122, tabulated in DESIGN.md §9
-/// under M4) is re-measured by hand with a replay log rather than on every
+/// debug build — so the full score (111 of 122) is `zig build vdpfifo`, pinned in
+/// test/vdpfifo.zig and run as its own CI job rather than on every
 /// `zig build test`.
 const vdp_rom_path = "roms/VDPFIFOTesting.bin";
 const vdp_frames = 120; // the page is drawn and static by frame 60

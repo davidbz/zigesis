@@ -11,18 +11,20 @@
 //! diffs it against Nuked-OPN2, which is cycle-accurate, and pins how far
 //! apart the two are allowed to drift.
 //!
-//! References: DESIGN.md §7 and §11, Nuked-OPN2's die-shot-derived tables
+//! References: Nuked-OPN2's die-shot-derived tables
 //! (the ROM tables here are generated from the same formulas and checked
 //! against it), and the OPN2 algorithm chart.
 
 const std = @import("std");
 
 pub const channels = 6;
+/// Channel 3 special mode gives S1-S3 their own frequency; S4 keeps the channel's.
+const ch3_extra_ops = 3;
 pub const operators = 4;
 const slots = channels * operators;
 
 /// The chip is clocked at the 68000's rate; one internal cycle per 6 of those
-/// clocks, one stereo sample per 24 internal cycles (DESIGN.md §3.3).
+/// clocks, one stereo sample per 24 internal cycles.
 pub const clocks_per_sample = 144;
 
 /// A data write holds the busy flag for 32 internal cycles. Drivers poll it.
@@ -46,6 +48,8 @@ const kon_bit_order = [operators]usize{ s1, s2, s3, s4 };
 const max_atten: u16 = 0x3ff;
 /// Half the envelope's range, where an SSG-EG segment turns around.
 const ssg_atten: u16 = 0x200;
+/// The phase increment is 17 bits wide once detune is applied.
+const phase_inc_mask: u32 = 0x1ffff;
 
 /// The SSG-EG register ($90): bit 3 switches it on, and the low three bits
 /// name one of the eight segment shapes.
@@ -247,9 +251,9 @@ pub const Ym2612 = struct {
     kcode: [channels]u5 = @splat(0),
     /// Channel 3's supplementary frequencies ($A8-$AA), one per operator bar
     /// S4, which keeps using the channel's own.
-    fnum3: [3]u11 = @splat(0),
-    block3: [3]u3 = @splat(0),
-    kcode3: [3]u5 = @splat(0),
+    fnum3: [ch3_extra_ops]u11 = @splat(0),
+    block3: [ch3_extra_ops]u3 = @splat(0),
+    kcode3: [ch3_extra_ops]u5 = @splat(0),
     alg: [channels]u3 = @splat(0),
     fb: [channels]u3 = @splat(0),
     ams: [channels]u2 = @splat(0),
@@ -309,7 +313,7 @@ pub const Ym2612 = struct {
     /// Chip clocks left on the busy flag.
     busy: u16 = 0,
 
-    /// Debug knobs (DESIGN.md §9 M3): silence a channel, or model the
+    /// Debug knobs: silence a channel, or model the
     /// discrete YM2612's DAC crossover distortion.
     mute: [channels]bool = @splat(false),
     ladder: bool = false,
@@ -761,7 +765,7 @@ pub const Ym2612 = struct {
         fnum &= 0xfff;
 
         var freq = (fnum << note.block) >> 2;
-        freq = applyDetune(freq, y.dt[slot], note.kcode) & 0x1ffff;
+        freq = applyDetune(freq, y.dt[slot], note.kcode) & phase_inc_mask;
         return @truncate((freq * y.multi[slot]) >> 1);
     }
 

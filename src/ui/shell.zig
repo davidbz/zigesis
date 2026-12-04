@@ -1,4 +1,4 @@
-//! The frontend shell (DESIGN.md §5.2): the menu, the file browser, and the
+//! The frontend shell: the menu, the file browser, and the
 //! key-rebinding UI. Raylib primitives only, no widget library.
 //!
 //! `update` reads the keyboard and mouse and mutates the `Config` in place;

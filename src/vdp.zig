@@ -23,6 +23,12 @@ const std = @import("std");
 /// The framebuffer's allocation: H40, V30, double-resolution interlace.
 pub const max_width = 320;
 pub const max_height = 480;
+/// Alpha byte of an R8G8B8A8 framebuffer pixel: the picture is always opaque.
+const opaque_alpha: u32 = 0xFF00_0000;
+/// A DMA length register of 0 means the full 64 Ki words.
+const dma_max_len: u32 = 0x10000;
+/// Registers 0-23; writes to 24-31 are ignored.
+const register_count = 24;
 
 const width_h32 = 256;
 const width_h40 = 320;
@@ -173,7 +179,7 @@ pub const Vdp = struct {
     vram: [vram_size]u8 = @splat(0),
     cram: [cram_entries]u16 = @splat(0),
     vsram: [vsram_words]u16 = @splat(0),
-    regs: [24]u8 = @splat(0),
+    regs: [register_count]u8 = @splat(0),
 
     /// True once the first word of a two-word control write has arrived.
     /// Reading either port abandons the half-finished write.
@@ -226,7 +232,7 @@ pub const Vdp = struct {
     hint_counter: u8 = 0,
     in_vblank: bool = false,
 
-    fb: [max_width * max_height]u32 = @splat(0xFF00_0000),
+    fb: [max_width * max_height]u32 = @splat(opaque_alpha),
 
     // ------------------------------------------------------------- registers
 
@@ -492,7 +498,7 @@ pub const Vdp = struct {
 
     pub fn dmaLength(v: *const Vdp) u32 {
         const len = @as(u32, v.regs[20]) << 8 | v.regs[19];
-        return if (len == 0) 0x10000 else len;
+        return if (len == 0) dma_max_len else len;
     }
 
     /// Source address in 68k space: registers 21-23 hold it in words.
@@ -649,7 +655,7 @@ pub const Vdp = struct {
         const g = shadeLevel((c >> 5) & 7, shade);
         const b = shadeLevel((c >> 9) & 7, shade);
         // Little-endian R8G8B8A8, which is what the texture upload wants.
-        return 0xFF00_0000 | @as(u32, b) << 16 | @as(u32, g) << 8 | r;
+        return opaque_alpha | @as(u32, b) << 16 | @as(u32, g) << 8 | r;
     }
 
     fn shadeLevel(c: u16, shade: Shade) u8 {
@@ -774,6 +780,8 @@ pub const Vdp = struct {
                 const x = v.word(e + 6) & 0x1FF;
                 // A sprite at X=0 masks everything behind it on the line, but
                 // only once another sprite has already spent pixels there.
+                // Ceiling: hardware also masks with the first sprite on a
+                // line when the previous line hit a sprite limit.
                 if (x == 0 and pixels > 0) break;
                 v.spriteCells(v.word(e + 4), @as(i32, x) - 128, @intCast(dy), cells_w, cells_h, out, max_pixels - pixels);
                 pixels += cells_w * 8;

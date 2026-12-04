@@ -1,5 +1,5 @@
 //! Differential test of `src/ym2612.zig` against Nuked-OPN2, the die-shot
-//! reference implementation, which DESIGN.md §9 names as M3's oracle.
+//! reference implementation and this core.s oracle.
 //!
 //! Both chips are driven with byte-identical bus traffic on the same sample
 //! grid, and their outputs are compared in the chip's own DAC units — no
@@ -219,7 +219,7 @@ fn compare(mine: []const i32, ref: []const i32) Diff {
 }
 
 /// Peak amplitude per window, in dB below full scale — the envelope shape
-/// DESIGN.md §9 asks to see matching. Silence floors at -96 dB.
+/// that has to match. Silence floors at -96 dB.
 fn envelope(trace: []const i32, window: usize, out: []f64) void {
     for (out, 0..) |*v, w| {
         var peak: i32 = 0;
@@ -326,7 +326,7 @@ test "every algorithm matches Nuked" {
 }
 
 test "envelope shapes match Nuked across a bank of rates" {
-    // The acceptance criterion in DESIGN.md §9: attack, decay, sustain and
+    // The acceptance criterion: attack, decay, sustain and
     // release, over rates from instant to slow, with key scaling on.
     const rates = [_]struct { ar: u8, dr: u8, sl_rr: u8, ks: u8 }{
         .{ .ar = 31, .dr = 0, .sl_rr = 0x0f, .ks = 0 }, // instant attack, no decay

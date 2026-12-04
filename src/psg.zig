@@ -5,7 +5,7 @@
 //! output tick to produce one sample.
 //!
 //! Reference: SMS Power's SN76489 documentation for the register format,
-//! LFSR taps, and the tone-period-0 quirk (DESIGN.md §7 and §11).
+//! LFSR taps, and the tone-period-0 quirk.
 
 const std = @import("std");
 
@@ -21,6 +21,10 @@ const std = @import("std");
 const max_amplitude = 768;
 const db_per_step = 2.0;
 const silent_atten: u4 = 15;
+/// Three square-wave tone channels, then the noise channel.
+const tone_channels = 3;
+const channels = tone_channels + 1;
+const noise = tone_channels;
 
 /// White noise taps bits 0 and 3 of the shift register; periodic noise taps
 /// bit 0 alone, which just recirculates the single set bit as a pulse.
@@ -53,14 +57,14 @@ const volume_table = attenuationTable();
 
 pub const Psg = struct {
     /// 10-bit tone periods for channels 0-2, counted down in output ticks.
-    tone: [3]u10 = .{ 0, 0, 0 },
-    counter: [3]u10 = .{ 0, 0, 0 },
-    output: [3]bool = .{ false, false, false },
+    tone: [tone_channels]u10 = @splat(0),
+    counter: [tone_channels]u10 = @splat(0),
+    output: [tone_channels]bool = @splat(false),
 
     /// Attenuation (0 loudest, 15 silent) for tone 0-2 then noise. The chip
     /// powers on silent, which is why a game that never touches it is quiet
     /// rather than screaming.
-    atten: [4]u4 = @splat(silent_atten),
+    atten: [channels]u4 = @splat(silent_atten),
 
     noise_white: bool = false,
     noise_rate: u2 = 0,
@@ -118,8 +122,8 @@ pub const Psg = struct {
         p.stepNoise(tone2_toggled);
 
         var sum: i32 = 0;
-        for (p.output, p.atten[0..3]) |on, atten| sum += channelSample(on, atten);
-        sum += channelSample(p.lfsr & 1 != 0, p.atten[3]);
+        for (p.output, p.atten[0..tone_channels]) |on, atten| sum += channelSample(on, atten);
+        sum += channelSample(p.lfsr & 1 != 0, p.atten[noise]);
         return @intCast(sum);
     }
 

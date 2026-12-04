@@ -4,8 +4,8 @@
 //!     zig build compat -Doptimize=ReleaseFast
 //!     zig build compat -Doptimize=ReleaseFast -- mydir --frames 1800
 //!
-//! DESIGN.md §9 M8 asks for a 25-30 game list, and §10 forbids committing or
-//! fetching a ROM that cannot be redistributed — so the list is whatever is in
+//! Commercial ROMs are never committed or fetched, and naming them here would
+//! be the same problem one step removed — so the list is whatever is in
 //! the directory when the sweep runs, discovered at runtime. Nothing here names
 //! a game, and nothing is pinned: this is a triage tool, not a regression gate.
 //! The gates are `zig build test` and `zig build vdpfifo`.

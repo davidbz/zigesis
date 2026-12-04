@@ -27,11 +27,22 @@ const Core = genesis.Core;
 const rom_path = "roms/VDPFIFOTesting.bin";
 const max_rom_bytes = 8 << 20;
 
-/// Failures per page, pinned: this is the scoreboard DESIGN.md §9 M4 records,
-/// and the reason the walk exists. The eleven are three clusters, each a
-/// modelling ceiling written down and justified there — test 16 on page 2,
-/// tests 31-33 on page 5, tests 35-41 on page 6. Any other number, on any
-/// page, is a regression in the VDP's ports and fails the run.
+/// Failures per page, pinned, and the reason the walk exists. The eleven are
+/// three clusters, each a modelling ceiling rather than a loose end:
+///
+/// - Test 16 (page 2), FIFO wait states. The FIFO is a timing model, not a
+///   queue: a write lands at once and only its read-out slot is booked, so
+///   the 68000's stall is a whole slot and sub-slot counts come out wrong.
+///   Genesis Plus GX takes the same shortcut; no game can see it.
+/// - Tests 31-33 (page 5), data-port writes during a DMA fill. A fill runs to
+///   completion inside the control-port write that starts it, so a write
+///   "during" it lands after all of it.
+/// - Tests 35-41 (page 6), the DMA busy flag. It is a start/end pair around
+///   work already done: right duration, wrong edges. Fixing it means stepping
+///   DMA a slot at a time from the scheduler.
+///
+/// Any other number, on any page, is a regression in the VDP's ports and
+/// fails the run; re-pinning is a deliberate act, justified in the commit.
 const expected_fails = [_]u32{
     0, 1, 0, 0, 3, 7, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -129,7 +140,7 @@ pub fn main(init: std.process.Init) !void {
     // The ROM lives on one person's HTTP site with no mirror and cannot be
     // redistributed, so its absence is an un-fetched checkout or an outage,
     // not a failure — the same clean skip the rest of the suite does
-    // (DESIGN.md §10).
+    //.
     const image = std.Io.Dir.cwd().readFileAlloc(io, path, gpa, .limited(max_rom_bytes)) catch |err| {
         std.debug.print("skipping: cannot read {s} ({t})\n" ++
             "run tools/fetch_test_roms.sh to fetch it\n", .{ path, err });
