@@ -10,7 +10,7 @@
 //!     zig build run -- rom.bin --frames 900 --wav out.wav  # headless: dump the mixed audio
 //!     zig build run -- rom.bin --replay in.log --frames 600 --hash
 //!
-//! `--record`/`--replay` make a run reproducible (DESIGN.md §6.3): the only
+//! `--record`/`--replay` make a run reproducible: the only
 //! nondeterminism in the machine is the controller, so a byte per frame is the
 //! whole input history. `--hash` prints the framebuffer and audio hashes the
 //! regression suite pins, so re-pinning them is a copy-paste.
@@ -73,7 +73,7 @@ const audio_channels = 2;
 const audio_chunk_frames = 2048;
 /// Frame pacing target: enough queued audio to ride out a slow frame without
 /// underrunning, little enough that input still feels attached. This fill
-/// level is the clock the emulator runs on (DESIGN.md §6.2) — surplus means
+/// level is the clock the emulator runs on — surplus means
 /// sleep, deficit means run flat out.
 const audio_target_frames = 2 * audio_chunk_frames;
 

@@ -1,4 +1,4 @@
-//! Options persistence: a plain `key = value` text file (DESIGN.md §8), read
+//! Options persistence: a plain `key = value` text file, read
 //! at startup and rewritten whenever the menu changes something.
 //!
 //! Unknown keys are ignored and out-of-range values are clamped, so a

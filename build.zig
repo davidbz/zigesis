@@ -98,8 +98,40 @@ pub fn build(b: *std.Build) !void {
     // catches type errors without linking or running anything.
     const check_step = b.step("check", "Check that everything compiles");
 
+    // --- lint ----------------------------------------------------------------
+    // tools/lint.zig holds the rules; this says which files are emulation
+    // core and so also get the determinism / no-allocation / named-address
+    // checks. Part of `test`, so nothing lands without it.
+    const lint_exe = b.addExecutable(.{
+        .name = "lint",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/lint.zig"),
+            .target = b.graph.host,
+        }),
+    });
+    const lint_run = b.addRunArtifact(lint_exe);
+    const core_files = [_][]const u8{
+        "src/vdp.zig",  "src/psg.zig",     "src/ym2612.zig",    "src/audio.zig",
+        "src/cart.zig", "src/genesis.zig", "src/scheduler.zig", "src/state.zig",
+    };
+    const other_files = [_][]const u8{
+        "src/main.zig",           "src/input.zig",        "src/config.zig",   "src/ui/shell.zig",
+        "src/ui/snow.zig",        "test/system_test.zig", "test/vdpfifo.zig", "test/compat.zig",
+        "test/ym_nuked_test.zig", "build.zig",            "tools/lint.zig",
+    };
+    for (core_files) |f| {
+        lint_run.addArg("--core");
+        lint_run.addFileArg(b.path(f));
+    }
+    for (other_files) |f| lint_run.addFileArg(b.path(f));
+    const lint_tests = b.addRunArtifact(b.addTest(.{ .root_module = lint_exe.root_module }));
+    const lint_step = b.step("lint", "Check the engineering rules in tools/lint.zig");
+    lint_step.dependOn(&lint_run.step);
+    lint_step.dependOn(&lint_tests.step);
+
     // --- tests ---------------------------------------------------------------
     const test_step = b.step("test", "Run unit and headless regression tests");
+    test_step.dependOn(lint_step);
 
     const vdp_tests = b.addTest(.{ .root_module = vdp });
     test_step.dependOn(&b.addRunArtifact(vdp_tests).step);

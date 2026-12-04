@@ -36,7 +36,7 @@ pub const mclk_per_z80 = 15;
 pub const mclk_per_line = vdp.mclk_per_line;
 pub const lines_per_frame = vdp.lines_per_frame;
 
-/// The PSG steps once per 16 Z80 clocks (DESIGN.md §3.3), so mclk/240, or
+/// The PSG steps once per 16 Z80 clocks, so mclk/240, or
 /// about 223.7 kHz — not a whole number of hertz, which is why the ratio
 /// down to 48 kHz is carried as an exact fraction rather than a rate.
 pub const mclk_per_psg = mclk_per_z80 * 16;
@@ -46,14 +46,14 @@ pub const psg_rate = audio.Rate{
 };
 
 /// The YM2612 is clocked at the 68000's rate and takes 144 of those clocks
-/// per stereo sample (DESIGN.md §3.3), so mclk/1008, or about 53.3 kHz.
+/// per stereo sample, so mclk/1008, or about 53.3 kHz.
 pub const mclk_per_ym = mclk_per_cpu * ym2612.clocks_per_sample;
 pub const ym_rate = audio.Rate{
     .out = audio.sample_rate * mclk_per_ym,
     .in = master_clock_hz,
 };
 
-/// The 68000's memory map (DESIGN.md §3.3). Each range is the whole block the
+/// The 68000's memory map. Each range is the whole block the
 /// bus decodes for that device, mirrors and all, so the switches below read as
 /// names rather than as addresses.
 const rom_lo: u24 = 0x00_0000;
@@ -75,7 +75,7 @@ const time_lo: u24 = 0xA1_3000;
 const time_hi: u24 = 0xA1_30FF;
 /// TMSS, on later boards: the BIOS writes "SEGA" here and unlocks the VDP.
 /// This machine has no BIOS and no lock, so the writes are accepted and
-/// dropped rather than left to fall through the memory map (DESIGN.md §8).
+/// dropped rather than left to fall through the memory map.
 const tmss_lo: u24 = 0xA1_4000;
 const tmss_hi: u24 = 0xA1_41FF;
 /// The VDP's three port pairs, each mirrored once inside the 16 bytes.
@@ -286,6 +286,9 @@ pub const Pad = struct {
     }
 };
 
+/// Controller ports with a pad behind them.
+pub const pad_ports = 2;
+
 pub const Genesis = struct {
     rom: []const u8,
     /// Mutable because the VDP stalls it: a full FIFO or a DMA off the 68k
@@ -326,7 +329,7 @@ pub const Genesis = struct {
 
     /// The two controller ports. The third one is an expansion connector with
     /// nothing in it, so it has no `Pad`.
-    pads: [2]Pad = @splat(.{}),
+    pads: [pad_ports]Pad = @splat(.{}),
 
     frame: u32 = 0,
     line: u32 = 0,

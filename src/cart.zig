@@ -1,9 +1,12 @@
-//! The cartridge slot (DESIGN.md §8): backup-RAM header parsing, battery-backed
+//! The cartridge slot: backup-RAM header parsing, battery-backed
 //! SRAM, and the $A130F3 banking mapper the few oversized carts use.
 //!
 //! The ROM bytes live in `Genesis` and are passed in here; this struct is only
 //! what the slot *adds* to them — which is also exactly the part that has to
 //! survive a save state and a reset.
+//!
+//! Ceilings: the mapper is the standard $A130F3 one only (not SSF2's, lock-on,
+//! or protection chips), and EEPROM / serial saves are not handled.
 
 const std = @import("std");
 

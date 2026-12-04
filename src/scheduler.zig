@@ -3,7 +3,13 @@
 //! lines, and hands each line to the VDP to render.
 //!
 //! Step granularity is the scanline: run the 68k for a line's worth of
-//! cycles, tick the VDP, deliver interrupts, repeat. See DESIGN.md §3.3.
+//! cycles, tick the VDP, deliver interrupts, repeat. When a game needs
+//! finer sync (a mid-line register write), split the line at the write
+//! rather than re-architecting the loop.
+//!
+//! Ceiling: the two CPUs interleave a line at a time, so the Z80 is never
+//! caught mid-instruction by BUSREQ, and a Z80 read through the $8000 bank
+//! window during a 68k-bus DMA goes through instead of stalling.
 
 const std = @import("std");
 const m68k = @import("m68k");

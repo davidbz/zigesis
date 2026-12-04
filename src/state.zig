@@ -1,4 +1,4 @@
-//! Save states (DESIGN.md §8). Every chip is a plain struct owned by value, so
+//! Save states. Every chip is a plain struct owned by value, so
 //! a state is a small header followed by the bytes of `Genesis` and of the
 //! 68000's `Cpu` — no per-field serialization to forget a field in.
 //!
@@ -22,7 +22,7 @@ pub const magic = "ZGST";
 pub const version: u32 = 1;
 
 pub const Header = extern struct {
-    magic: [4]u8 = magic.*,
+    magic: [magic.len]u8 = magic.*,
     version: u32 = version,
     layout: u64 = layout,
     genesis_size: u32 = @sizeOf(Genesis),
@@ -119,4 +119,33 @@ test "a state from somewhere else is refused, not loaded" {
     bad = buf;
     bad[@offsetOf(Header, "layout")] +%= 1;
     try testing.expectError(error.WrongVersion, read(&bad, g, &c));
+}
+
+/// Whether a value of `T` holds an address. A save state is raw bytes, so a
+/// pointer anywhere in the machine would be saved as an address from this
+/// run and loaded as garbage in the next.
+fn hasPointer(comptime T: type) bool {
+    return switch (@typeInfo(T)) {
+        .pointer => true,
+        .array => |a| hasPointer(a.child),
+        .optional => |o| hasPointer(o.child),
+        .@"struct" => |s| for (s.field_types) |ft| {
+            if (hasPointer(ft)) break true;
+        } else false,
+        .@"union" => |u| for (u.field_types) |ft| {
+            if (hasPointer(ft)) break true;
+        } else false,
+        else => false,
+    };
+}
+
+test "machine state is plain bytes: no chip holds a pointer" {
+    @setEvalBranchQuota(100_000);
+    const info = @typeInfo(Genesis).@"struct";
+    inline for (info.field_names, info.field_types) |name, T| {
+        // The two non-state fields that `read` re-wires after loading.
+        if (comptime std.mem.eql(u8, name, "rom") or std.mem.eql(u8, name, "cpu")) continue;
+        if (comptime hasPointer(T)) @compileError("Genesis." ++ name ++ " holds a pointer; save states would carry a stale address");
+    }
+    comptime std.debug.assert(!hasPointer(Cpu));
 }
